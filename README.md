@@ -9,7 +9,7 @@ Tired of copying movies to a flash drive every time the internet goes out? Leave
 ## Get started
 
 1. Before an outage, install [Jellyfin on your TV](https://jellyfin.org/clients/). Connect it to the same home network as your PC.
-2. [Open the latest successful Windows build](https://github.com/geeameal/SalaStream/actions/workflows/windows.yml), sign in to GitHub and download the **SalaStream-Windows-x64** artifact. Extract and run **SalaStream-Setup.exe**. This preview is unsigned. Use only builds from the main branch of this repository.
+2. [Download SalaStream-Setup.exe](https://github.com/geeameal/SalaStream/releases/download/v0.1.0-alpha/SalaStream-Setup.exe) and open it on Windows. This is an unsigned preview. Check the [release page](https://github.com/geeameal/SalaStream/releases) for the SHA-256 checksum.
 3. Approve installation of Jellyfin if needed. Create your account or sign in to your existing Windows Jellyfin server. Choose a movie folder to scan. Existing users can select **Add a media folder** after signing in.
 4. In Jellyfin on the TV, select your PC or type the address shown. Choose **Use Quick Connect** and enter the TV code on your PC. This shares your signed-in account. For a shared TV, create a separate non-admin user in Jellyfin and sign in on the TV with those credentials instead.
 

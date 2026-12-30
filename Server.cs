@@ -62,7 +62,7 @@ sealed class Server {
         var q="?name="+Uri.EscapeDataString(name)+"&refreshLibrary=true";
         if(same!=null) {
             if(!string.Equals(same["CollectionType"]?.ToString(),type,StringComparison.OrdinalIgnoreCase)) throw new Exception("That library uses another media type. Choose another name.");
-            await Call("Library/VirtualFolders/Paths",new {Name=same["Name"]!.ToString(),Path=folder,PathInfo=new {Path=folder},RefreshLibrary=true});
+            await Call("Library/VirtualFolders/Paths?refreshLibrary=true",new {Name=same["Name"]!.ToString(),Path=folder,PathInfo=new {Path=folder}});
         } else {
             await Call("Library/VirtualFolders"+q+"&collectionType="+type,new {LibraryOptions=new {EnableRealtimeMonitor=true,PathInfos=new[]{new {Path=folder}}}});
         }

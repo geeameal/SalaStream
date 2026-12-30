@@ -16,7 +16,7 @@ jobs:
         shell: pwsh
         run: |
           $p = Start-Process .\publish\SalaStream.exe -ArgumentList '--check' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "App checks failed" }
+          if ($p.ExitCode -ne 0) { Get-Content check-error.txt; throw "App checks failed" }
       - name: Package and smoke test
         shell: pwsh
         run: |
@@ -32,3 +32,18 @@ jobs:
           name: SalaStream-Windows-x64
           path: dist/
           if-no-files-found: error
+  preview:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Preview v0.1.0-alpha ')
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SalaStream-Windows-x64
+      - name: Publish tested installer as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0-alpha SalaStream-Setup.exe SHA256.txt --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --prerelease --title "SalaStream 0.1.0 alpha for Windows" --notes "Download SalaStream-Setup.exe on your Windows x64 PC. Unsigned preview. First installation needs internet and Windows App Installer. Jellyfin runs separately. Live TV testing is still needed."
