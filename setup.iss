@@ -1,6 +1,6 @@
 [Setup]
 AppName=SalaStream
-AppVersion=0.1.0-alpha
+AppVersion=0.2.0-alpha
 AppPublisher=Jay Amiel Ajoc
 DefaultDirName={localappdata}\Programs\SalaStream
 PrivilegesRequired=lowest

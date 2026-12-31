@@ -26,6 +26,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Packaging failed' }
           $p = Start-Process .\dist\SalaStream-Setup.exe -ArgumentList '/VERYSILENT /NORESTART' -Wait -PassThru
           if ($p.ExitCode -or !(Test-Path "$env:LOCALAPPDATA\Programs\SalaStream\SalaStream.exe")) { throw 'Install failed' }
+          $p = Start-Process .\dist\SalaStream-Setup.exe -ArgumentList "/SILENT /NORESTART /RESTARTAPPLICATIONS" -Wait -PassThru
+          if ($p.ExitCode) { throw "Upgrade install failed" }
           (Get-FileHash .\dist\SalaStream-Setup.exe).Hash | Set-Content dist/SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -34,7 +36,7 @@ jobs:
           if-no-files-found: error
   preview:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Preview v0.1.0-alpha ')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Preview v0.2.0-alpha ')
     runs-on: windows-latest
     permissions:
       contents: write
@@ -46,4 +48,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.1.0-alpha SalaStream-Setup.exe SHA256.txt --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --prerelease --title "SalaStream 0.1.0 alpha for Windows" --notes "Download SalaStream-Setup.exe on your Windows x64 PC. Unsigned preview. First installation needs internet and Windows App Installer. Jellyfin runs separately. Live TV testing is still needed."
+          gh release create v0.2.0-alpha SalaStream-Setup.exe SHA256.txt --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --prerelease --title "SalaStream 0.2.0 alpha for Windows" --notes "Download SalaStream-Setup.exe on your Windows x64 PC. Unsigned preview. First installation needs internet and Windows App Installer. Jellyfin runs separately. Install once over 0.1 to enable future in-app update checks."

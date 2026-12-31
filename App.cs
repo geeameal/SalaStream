@@ -35,7 +35,46 @@ sealed class Cinema:Window {
         DockPanel.SetDock(message,Dock.Bottom);message.Margin=new Thickness(0,12,0,0);root.Children.Add(message);
         scroller.Content=page;root.Children.Add(scroller);
         Welcome();
+        Loaded+=async (_,_)=>await CheckUpdate(false);
     }
+    bool checking,required;
+    async Task CheckUpdate(bool manual){
+        if(checking){Say("An update check is already running.");return;}
+        checking=true;
+        try{
+            var update=await Updates.Find();
+            if(!IsVisible)return;
+            if(update==null){
+                if(manual)Say("SalaStream is up to date.");
+                return;
+            }
+            while(!manual && !page.IsEnabled && IsVisible)await Task.Delay(250);
+            if(!IsVisible)return;
+            required=update.Required;
+            string prompt=required?"This update is required to continue using SalaStream.":"A new version is available.";
+            if(MessageBox.Show(this,prompt+" Install "+update.Tag+" now? SalaStream will close. Jellyfin will keep running.","SalaStream update",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){
+                if(required)Close();
+                return;
+            }
+            manual=true;
+            page.IsEnabled=false;
+            bar.IsIndeterminate=true;
+            Say("Downloading and checking the installer…");
+            await update.Install();
+            Close();
+        }catch{
+            if(manual && IsVisible){
+                if(required){
+                    MessageBox.Show(this,"The required update failed. Reopen SalaStream to retry. Jellyfin is unchanged.");
+                    Close();
+                }else Say("Update unavailable. Check your connection and try again. No changes made.",true);
+            }
+        }finally{
+            checking=false;
+            if(manual){page.IsEnabled=true;bar.IsIndeterminate=false;}
+        }
+    }
+    void UpdateButton()=>ButtonFor("Check for updates",()=>CheckUpdate(true));
     void Say(string s,bool error=false){message.Text=s;message.Foreground=Ink(error?"FFB38D":"85E6D6");}
     void Text(string s,double size=16) {
         page.Children.Add(new TextBlock{Text=s,TextWrapping=TextWrapping.Wrap,FontSize=size,Foreground=size>=22?Brushes.White:Ink("C9D6E7"),Margin=new Thickness(0,10,0,4)});
@@ -69,7 +108,8 @@ sealed class Cinema:Window {
         Link("Check compatible TV apps",()=>Host.Open("https://jellyfin.org/clients/"));
         Link("Get Jellyfin manually",()=>Host.Open("https://jellyfin.org/downloads/windows"));
         Text("No compatible TV app? You can still watch in a browser on a phone or computer. Set up before an outage and keep this PC awake.",14);
-        Text("By Jay Amiel Ajoc   ·   0.1 alpha   ·   Powered by Jellyfin",13);
+        UpdateButton();
+        Text($"By Jay Amiel Ajoc   ·   {Updates.Current.ToString(3)} alpha   ·   Powered by Jellyfin",13);
     }
     void Account() {
         bool create=!api.Ready;
@@ -139,6 +179,7 @@ sealed class Cinema:Window {
             Say($"Server online. {libraries.Count} libraries. {paths.Count(x=>!Directory.Exists(x))} folders unavailable. Check external drives if needed.");
         });
         Link("Enable startup at Windows sign-in",()=>{Host.Auto();Say("Jellyfin startup configured. Test after your next sign-in.");});
+        UpdateButton();
         ButtonFor("Sign out of SalaStream",async ()=>{try{await api.Logout();}finally{Welcome();}});
         Text("You can close SalaStream. Keep Jellyfin running in the Windows tray and your media drive connected.",14);
     }

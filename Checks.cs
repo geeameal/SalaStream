@@ -26,6 +26,19 @@ sealed class Checks:HttpMessageHandler {
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(json)});
     }
     public static async Task Test() {
+        string tag="v0.3.0-alpha";
+        var bytes=new byte[]{1,2,3};
+        string hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        var feed=System.Text.Json.JsonSerializer.Serialize(new[]{new{draft=false,tag_name=tag,body="Minimum-Version: 0.2.1",
+            assets=new[]{new{name="SalaStream-Setup.exe",browser_download_url=Updates.Url(tag),digest="sha256:"+hash}}}});
+        var next=Updates.Select(feed,new Version(0,2,0,0));
+        if(next==null || !next.Required || !next.Matches(new MemoryStream(bytes)) || next.Matches(new MemoryStream(new byte[]{4}))
+           || Updates.Select(feed,new Version(0,2,1))?.Required!=false || Updates.Select(feed,new Version(0,3,0,0))!=null
+           || Updates.Select(feed,new Version(0,4,0))!=null)throw new Exception("Release policy");
+        foreach(var bad in new[]{feed.Replace("geeameal","other"),feed.Replace(hash,"invalid")}){
+            try{Updates.Select(bad,new Version(0,2,0));throw new Exception("Invalid release accepted");}
+            catch(InvalidDataException){}
+        }
         if(!Host.Private(new byte[]{192,168,1,1})||Host.Private(new byte[]{8,8,8,8})) throw new Exception("Address classification");
         var mock=new Checks();var client=new Server(mock);
         await client.Login("test","test-only",true);
